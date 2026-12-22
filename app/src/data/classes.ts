@@ -1248,3 +1248,6 @@ export const NEX_TRILHA = [10, 40, 65, 99];
 export const NEX_PODER = [15, 30, 45, 60, 75, 90];
 export const NEX_ATRIBUTO = [20, 50, 80, 95];
 export const NEX_GRAU = [35, 70];
+
+/** Grau de Treinamento (NEX 35% e 70%): número de perícias = base + Intelecto. */
+export const GRAU_BASE: Record<ClasseId, number> = { combatente: 2, especialista: 5, ocultista: 3 };

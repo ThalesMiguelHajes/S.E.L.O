@@ -110,3 +110,26 @@ Cada etapa é pequena, entrega algo usável e não quebra fichas/códigos existe
 2. Ficha em uma coluna; pentágono de atributos e tabelas de perícias/ataques adaptados (cards em vez de tabela larga).
 3. Modais em tela cheia, botões com área de toque ≥ 44px, fontes ≥ 16px nos campos (evita zoom do iOS).
 4. Testar em 375px (iPhone) e 768px (tablet).
+
+### Etapa 16 — Criação guiada por NEX (livro, Cap. 1, p. 23–34 e Cap. 5, p. 114)
+A criação pergunta o **NEX inicial** logo no começo e depois guia cada marco até ele.
+
+**Passos (pequenos):**
+1. **NEX inicial** (5% a 99%) com a lista do que o agente vai ganhar até lá.
+2. Atributos, origem, classe e perícias como hoje (4 pontos, máx. 3 na criação).
+3. **Marcos de NEX**, um cartão por marco, em ordem:
+   - **10% Trilha** — escolhe a trilha; as habilidades de 10/40/65/99% entram sozinhas conforme o NEX.
+   - **15/30/45/60/75/90% Poder de classe** — lista da classe com pré-requisito; opções especiais:
+     *Transcender* (escolhe poder paranormal e **não ganha SAN** nesse NEX) e
+     *Treinamento em Perícia* (2 perícias; de NEX 35% pode virar veterano, de 70% expert).
+   - **20/50/80/95% Aumento de atributo** — +1 num atributo (máx. 5).
+   - **35/70% Grau de treinamento** — sobe o grau de **N perícias treinadas**: Combatente 2+INT, Especialista 5+INT, Ocultista 3+INT.
+   - **50% Versatilidade** — poder da classe ou 1º poder de outra trilha da classe.
+   - **50% Afinidade** — anota o elemento escolhido (vale na próxima vez que transcender).
+4. **Por classe:**
+   - Combatente: Ataque especial (2/3/4/5 PE, +5/+10/+15/+20) — só informativo.
+   - Especialista: **Perito** em NEX 5% (2 perícias treinadas, exceto Luta e Pontaria; dado +1d6…+1d12).
+   - Ocultista: **3 rituais de 1º círculo** + **1 ritual por NEX** acima de 5% (círculo 2º em 25%, 3º em 55%, 4º em 85%).
+5. **Resumo** com PV/PE/SAN corretos (descontando SAN de cada Transcender) e validação.
+
+**Variações a testar:** as 3 classes × NEX 5%, 10%, 35%, 50%, 99%; Transcender; Treinamento em Perícia; atributo já em 5.

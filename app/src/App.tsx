@@ -14,7 +14,8 @@ import { PERICIA_TEXTO } from './data/pericias';
 import { ACOES } from './data/acoes';
 import { PERICIA_DESC, DICAS, GUIA } from './data/ajuda';
 import { CONDICOES, INSANIDADE, penDados } from './data/condicoes';
-import { DADOS_CLASSES, PODERES_ORIGEM, PODERES_PARANORMAIS, NEX_PODER, NEX_ATRIBUTO, NEX_GRAU } from './data/classes';
+import { CriacaoGuiada } from './Guiado';
+import { DADOS_CLASSES, PODERES_ORIGEM, PODERES_PARANORMAIS, NEX_PODER, NEX_ATRIBUTO, NEX_GRAU, GRAU_BASE } from './data/classes';
 import { RITUAIS, CUSTO_CIRCULO, circuloMaxPorNex, circuloRequerido, requerAfinidade, type Ritual, type Versao } from './data/rituais';
 import { MALDICOES, PARANORMAIS, AMALDICOADOS_ESPECIAIS, PRECO_MALDICAO, ATR_PRECO, maldicaoPorId, opostos, type Maldicao, type Elemento } from './data/maldicoes';
 import { MODS_ARMA, somarMods, adicionarDados } from './data/modificacoes';
@@ -999,12 +1000,12 @@ function ClasseTrilha({ ag, upd }: { ag: Agente; upd: (p: Partial<Agente> | ((a:
   const fixasClasse = ag.classe === 'especialista' ? 0 : 2;
   const pericEsperadas = (ORIGENS.find(o => o.nome === ag.origem)?.pericias.length || 2) + fixasClasse + c.extras + ag.atributos.INT;
   const veteranas = Object.values(ag.graus).filter(g => g >= 2).length;
-  const vetMax = NEX_GRAU.filter(n => n <= ag.nex).length * (2 + ag.atributos.INT);
+  const vetMax = NEX_GRAU.filter(n => n <= ag.nex).length * (GRAU_BASE[ag.classe] + ag.atributos.INT);
   const checks: [boolean, string][] = [
     [somaAtr <= atrEsperado, `Atributos: soma ${somaAtr} de ${atrEsperado} permitidos (4 pontos na criação + ${atrEsperado - 9} aumento(s) por NEX)`],
     [Math.max(...Object.values(ag.atributos)) <= (nivel === 1 ? 3 : 5), `Atributo máximo ${nivel === 1 ? 3 : 5}${nivel === 1 ? ' na criação' : ''}`],
     [treinadas <= pericEsperadas, `Perícias treinadas: ${treinadas} de ~${pericEsperadas} (origem + classe + INT)`],
-    [veteranas <= vetMax, `Veterano/expert: ${veteranas} de ${vetMax} (Grau de Treinamento em NEX 35% e 70%)`],
+    [veteranas <= vetMax, `Veterano/expert: ${veteranas} de ${vetMax} (Grau de Treinamento em NEX 35% e 70%: ${GRAU_BASE[ag.classe]} + INT perícias cada)`],
     [usadosClasse <= slotsPoder, `Poderes de classe/paranormais: ${usadosClasse} de ${slotsPoder} pelo NEX`],
     [ag.nex < 10 || !!ag.trilha, 'Trilha escolhida (a partir de NEX 10%)'],
   ];
@@ -1130,89 +1131,6 @@ function reduzirFoto(f: File): Promise<string> {
     };
     img.onerror = erro; img.src = URL.createObjectURL(f);
   });
-}
-
-function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a: Agente) => void }) {
-  const [p, setP] = useState(0);
-  const [a, setA] = useState<Agente>(() => novoAgente());
-  const [escolha, setEscolha] = useState({ ataque: 'Luta', resist: 'Fortitude' });
-  const [extras, setExtras] = useState<string[]>([]);
-  const set = (x: Partial<Agente>) => setA(v => ({ ...v, ...x }));
-  const pontos = Object.values(a.atributos).reduce((s, v) => s + v, 0) - 5;
-  const zeros = Object.values(a.atributos).filter(v => v === 0).length;
-  const livres = 4 + zeros - (pontos + zeros);
-  const o = ORIGENS.find(x => x.nome === a.origem)!;
-  const c = CLASSES[a.classe];
-  const fixas = a.classe === 'combatente' ? [escolha.ataque, escolha.resist] : a.classe === 'ocultista' ? ['Ocultismo', 'Vontade'] : [];
-  const auto = [...new Set([...o.pericias, ...fixas])];
-  const maxExtras = c.extras + a.atributos.INT;
-  const passos = ['Conceito', 'Atributos', 'Origem', 'Classe', 'Perícias', 'Resumo'];
-  const final = (): Agente => {
-    const graus: Record<string, number> = {}; [...auto, ...extras].forEach(n => graus[n] = 1);
-    const b = { ...a, graus };
-    const dd = derivados(b);
-    return { ...b, atual: { pv: dd.pvMax, pe: dd.peMax, san: dd.sanMax } };
-  };
-  return (
-    <div className="modal" onClick={fechar}>
-      <div className="catalogo guiado" onClick={e => e.stopPropagation()}>
-        <div className="cat-topo"><h3>Criação guiada <small>{passos.map((x, i) => <span key={x} className={i === p ? 'ativo' : ''}>{i + 1}. {x} </span>)}</small></h3><button onClick={fechar}>Fechar</button></div>
-        <div className="cat-lista">
-          {p === 0 && <>
-            <label className="campo">Nome do agente<input autoFocus value={a.nome} onChange={e => set({ nome: e.target.value })} /></label>
-            <label className="campo">Jogador<input value={a.jogador} onChange={e => set({ jogador: e.target.value })} /></label>
-            <label className="campo">Conceito / quem é o agente<textarea value={a.descricao.personalidade} onChange={e => set({ descricao: { ...a.descricao, personalidade: e.target.value } })} /></label>
-          </>}
-          {p === 1 && <>
-            <p className="legenda">Todos começam em 1. Você tem <b>4 pontos</b> para distribuir (máximo 3 na criação) e pode reduzir <b>um</b> atributo para 0 para ganhar 1 ponto extra.</p>
-            <p>Pontos restantes: <b className={livres < 0 ? 'estouro' : ''}>{livres}</b></p>
-            {ATRIBUTOS.map(({ id, nome }) => (
-              <div key={id} className="linha atr-linha">
-                <b style={{ width: 110 }}>{nome}</b>
-                <button disabled={a.atributos[id] <= 0 || (a.atributos[id] === 1 && zeros >= 1)} onClick={() => set({ atributos: { ...a.atributos, [id]: a.atributos[id] - 1 } })}>−</button>
-                <b style={{ width: 24, textAlign: 'center' }}>{a.atributos[id]}</b>
-                <button disabled={a.atributos[id] >= 3 || livres <= 0} onClick={() => set({ atributos: { ...a.atributos, [id]: a.atributos[id] + 1 } })}>+</button>
-              </div>
-            ))}
-          </>}
-          {p === 2 && <div className="escolhas">{ORIGENS.map(x => (
-            <div key={x.nome} className={`escolha ${a.origem === x.nome ? 'sel' : ''}`} onClick={() => set({ origem: x.nome })}>
-              <b>{x.nome}</b><small>{x.pericias.join(', ') || 'duas perícias à escolha'}</small><small><i>{x.poder}</i>: {PODERES_ORIGEM[x.nome]?.texto.slice(0, 140)}…</small>
-            </div>))}</div>}
-          {p === 3 && <div className="escolhas">{(Object.keys(CLASSES) as ClasseId[]).map(k => { const x = CLASSES[k]; return (
-            <div key={k} className={`escolha ${a.classe === k ? 'sel' : ''}`} onClick={() => set({ classe: k })}>
-              <b>{x.nome}</b><small>PV {x.pv}+VIG · PE {x.pe}+PRE · SAN {x.san}</small><small>Perícias: {x.pericias} + {x.extras} + INT</small>
-              <small>Trilhas: {DADOS_CLASSES[k].trilhas.map(t => t.nome).join(', ')}</small>
-            </div>); })}</div>}
-          {p === 4 && <>
-            {a.classe === 'combatente' && <div className="linha">
-              <select value={escolha.ataque} onChange={e => setEscolha({ ...escolha, ataque: e.target.value })}><option>Luta</option><option>Pontaria</option></select>
-              <select value={escolha.resist} onChange={e => setEscolha({ ...escolha, resist: e.target.value })}><option>Fortitude</option><option>Reflexos</option></select>
-            </div>}
-            <p className="legenda">Já treinadas (origem e classe): <b>{auto.join(', ') || '—'}</b>{!o.pericias.length && ' · sua origem dá duas à escolha do mestre: marque-as abaixo também'}</p>
-            <p>Escolha mais <b>{maxExtras - extras.length}</b> de {maxExtras}{!o.pericias.length && ' (+2 da origem)'}:</p>
-            <div className="escolhas pericias-g">{PERICIAS.filter(x => !auto.includes(x.nome)).map(x => {
-              const on = extras.includes(x.nome), lim = maxExtras + (o.pericias.length ? 0 : 2);
-              return <label key={x.nome} className={`escolha mini-e ${on ? 'sel' : ''}`}><input type="checkbox" checked={on} disabled={!on && extras.length >= lim}
-                onChange={() => setExtras(on ? extras.filter(n => n !== x.nome) : [...extras, x.nome])} /> {x.nome} <small>({x.atr})</small></label>;
-            })}</div>
-          </>}
-          {p === 5 && (() => { const f = final(), dd = derivados(f); return <div>
-            <h3>{f.nome} — {c.nome} {f.origem}</h3>
-            <p>{ATRIBUTOS.map(x => `${x.id} ${f.atributos[x.id]}`).join(' · ')}</p>
-            <p>PV {dd.pvMax} · PE {dd.peMax} · SAN {dd.sanMax} · Defesa {dd.defesa}</p>
-            <p>Treinado em: {Object.keys(f.graus).join(', ')}</p>
-            <p className="legenda">Equipamento inicial (Recruta): até 2 itens de categoria I e limite de crédito baixo — use o catálogo na ficha. {a.classe === 'ocultista' && 'Ocultista: escolha 3 rituais de 1º círculo no catálogo de rituais.'}</p>
-          </div>; })()}
-        </div>
-        <div className="linha guiado-nav">
-          <button disabled={p === 0} onClick={() => setP(p - 1)}>← Voltar</button>
-          {p < 5 ? <button disabled={p === 1 && livres !== 0} onClick={() => setP(p + 1)}>Próximo →</button>
-            : <button className="atacar" onClick={() => criar(final())}>Criar agente</button>}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function Dica({ k }: { k: string }) {

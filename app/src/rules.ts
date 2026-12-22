@@ -119,6 +119,10 @@ export interface Agente {
   descricao: { aparencia: string; personalidade: string; historico: string; objetivo: string };
   notas: string;
   condicoes?: string[];
+  /** Vezes que escolheu Transcender: não ganha SAN naquele NEX. */
+  transcender?: number;
+  /** Elemento de afinidade (NEX 50%). */
+  afinidade?: string;
   foto?: string;
 }
 
@@ -191,7 +195,7 @@ export function derivados(a: Agente) {
   const eq = equipamento(a);
   return {
 
-    sanMax: (() => { const base = c.san + n * c.sanNex + (a.origem === 'Vítima' ? n + 1 : 0); return a.origem === 'Cultista Arrependido' ? Math.floor(base / 2) : base; })(),
+    sanMax: (() => { const base = c.san + (n - (a.transcender ?? 0)) * c.sanNex + (a.origem === 'Vítima' ? n + 1 : 0); return a.origem === 'Cultista Arrependido' ? Math.floor(base / 2) : base; })(),
     pePorRodada: nivelNex(a.nex),
     ...eq,
     pvMax: c.pv + VIG + n * (c.pvNex + VIG) + eq.pvExtra + (a.origem === 'Desgarrado' ? n + 1 : 0),
