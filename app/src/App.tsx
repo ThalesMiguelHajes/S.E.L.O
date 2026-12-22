@@ -861,14 +861,14 @@ function CatalogoArmas({ fechar, add, addMunicao, addEquip }: {
           {msg && <span className="ok">{msg}</span>}
         </div>
         <div className="cat-lista">
-          <table>
+          <table className="cat-armas">
             <thead><tr><th>Arma</th><th>Prof.</th><th>Grupo</th><th>Cat.</th><th>Dano</th><th>Crítico</th><th>Alcance</th><th>Tipo</th><th>Esp.</th><th /></tr></thead>
             <tbody>
               {lista.map(w => (
                 <tr key={w.nome} title={w.especial}>
                   <td><b>{w.nome}</b>{w.especial && <small className="esp">{w.especial}</small>}</td>
-                  <td>{w.prof}</td><td>{w.grupo}</td><td>{CATS[w.categoria]}</td><td>{w.dano}{somaForca(w) && '+FOR'}</td>
-                  <td>{w.critico}</td><td>{w.alcance || '—'}</td><td>{TIPOS_DANO[w.tipo] ?? w.tipo}</td><td>{w.espacos || '—'}</td>
+                  <td data-r="Prof.">{w.prof}</td><td data-r="Grupo">{w.grupo}</td><td data-r="Cat.">{CATS[w.categoria]}</td><td data-r="Dano">{w.dano}{somaForca(w) && '+FOR'}</td>
+                  <td data-r="Crítico">{w.critico}</td><td data-r="Alcance">{w.alcance || '—'}</td><td data-r="Tipo">{TIPOS_DANO[w.tipo] ?? w.tipo}</td><td data-r="Espaços">{w.espacos || '—'}</td>
                   <td className="nowrap">
                     <button onClick={() => { add(w, true); ok(`${w.nome} adicionada`); }}>+ Adicionar</button>
                   </td>
@@ -901,7 +901,7 @@ function ListaEquip({ itens, add, titulo, msg }: { itens: EquipCat[]; add: (e: E
       {grupos.map(g => (
         <Fragment key={g}>
           <h4>{NOMES[g] ?? g}</h4>
-          <table><tbody>
+          <table className="cat-equip"><tbody>
             {lista.filter(e => e.tipo === g).map(e => (
               <tr key={e.nome}>
                 <td><b>{e.nome}</b>{(e as EquipCat & { elemento?: string }).elemento && <span className={`chip mald el-${(e as EquipCat & { elemento: string }).elemento.toLowerCase()}`}> {(e as EquipCat & { elemento: string }).elemento}</span>}<small className="esp">{e.efeito}</small></td>
