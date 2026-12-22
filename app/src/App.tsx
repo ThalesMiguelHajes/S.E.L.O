@@ -14,7 +14,7 @@ import { PERICIA_TEXTO } from './data/pericias';
 import { ACOES } from './data/acoes';
 import { PERICIA_DESC, DICAS, GUIA } from './data/ajuda';
 import { CONDICOES, INSANIDADE, penDados } from './data/condicoes';
-import { CriacaoGuiada } from './Guiado';
+import { CriacaoGuiada, SubirNex } from './Guiado';
 import { DADOS_CLASSES, PODERES_ORIGEM, PODERES_PARANORMAIS, NEX_PODER, NEX_ATRIBUTO, NEX_GRAU, GRAU_BASE } from './data/classes';
 import { RITUAIS, CUSTO_CIRCULO, circuloMaxPorNex, circuloRequerido, requerAfinidade, type Ritual, type Versao } from './data/rituais';
 import { MALDICOES, PARANORMAIS, AMALDICOADOS_ESPECIAIS, PRECO_MALDICAO, ATR_PRECO, maldicaoPorId, opostos, type Maldicao, type Elemento } from './data/maldicoes';
@@ -275,6 +275,7 @@ function Ficha({ ag, upd, apagar, rolarTeste, rolarLivre, rolarAtaque, registrar
   rolarTeste: (t: string, atr: number, b: number) => void; rolarLivre: (e: string, t?: string) => void;
   rolarAtaque: (a: Ataque, atr: number, b: number, forca: number, mald?: Maldicao[]) => void;
 }) {
+  const [subindo, setSubindo] = useState(false);
   const [catalogo, setCatalogo] = useState(false);
   const [catRituais, setCatRituais] = useState(false);
   const [abertoHab, setAbertoHab] = useState<number | null>(null);
@@ -456,14 +457,8 @@ function Ficha({ ag, upd, apagar, rolarTeste, rolarLivre, rolarAtaque, registrar
                   {NEX_VALORES.map(n => <option key={n} value={n}>{n}%</option>)}
                 </select>
               </label>
-              {ag.nex < 99 && <button className="sem-print subir" title="Sobe para o próximo NEX e mostra o que ganhou" onClick={() => {
-                const i = NEX_VALORES.indexOf(ag.nex), nx = NEX_VALORES[i + 1];
-                const depois = derivados({ ...ag, nex: nx });
-                const ganhos = [DADOS_CLASSES[ag.classe].progressao.find(p => p.nex === nx)?.texto,
-                  DADOS_CLASSES[ag.classe].trilhas.find(t => t.nome === ag.trilha)?.niveis.find(n => n.nex === nx)?.nome].filter(Boolean);
-                upd(a => ({ nex: nx, atual: { pv: a.atual.pv + depois.pvMax - d.pvMax, pe: a.atual.pe + depois.peMax - d.peMax, san: a.atual.san + depois.sanMax - d.sanMax } }));
-                registrar({ titulo: `Subiu para NEX ${nx}%`, total: nx, detalhe: `+${depois.pvMax - d.pvMax} PV, +${depois.peMax - d.peMax} PE, +${depois.sanMax - d.sanMax} SAN · ${ganhos.join(' · ')}${ag.classe === 'ocultista' ? ' · aprende 1 ritual' : ''}` });
-              }}><Icone n="cima" /> Subir NEX</button>}
+              {ag.nex < 99 && <button className="sem-print subir" title="Sobe para o próximo NEX e guia as escolhas" onClick={() => setSubindo(true)}><Icone n="cima" /> Subir NEX</button>}
+              {subindo && <SubirNex ag={ag} fechar={() => setSubindo(false)} aplicar={(novo, resumo) => { upd(() => novo); setSubindo(false); registrar({ titulo: `Subiu para NEX ${novo.nex}%`, total: novo.nex, detalhe: resumo }); }} />}
               <div className="mini">{d.pePorRodada}<small>PE / RODADA</small></div>
               <label className="faixa curta">DESL<input value={ag.deslocamento} onChange={e => upd({ deslocamento: e.target.value })} /></label>
             </div>

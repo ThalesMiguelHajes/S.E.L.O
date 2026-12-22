@@ -273,3 +273,126 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
     </div>
   );
 }
+
+/** Subir NEX guiado: mostra o que o novo NEX dá e aplica as escolhas na ficha. */
+export function SubirNex({ ag, fechar, aplicar }: { ag: Agente; fechar: () => void; aplicar: (a: Agente, resumo: string) => void }) {
+  const nx = NEX_VALORES[NEX_VALORES.indexOf(ag.nex) + 1];
+  const dc = DADOS_CLASSES[ag.classe];
+  const c = CLASSES[ag.classe];
+  const [trilha, setTrilha] = useState(ag.trilha);
+  const [poder, setPoder] = useState<EscolhaPoder>({ nome: '' });
+  const [versatil, setVersatil] = useState<Versatil | null>(null);
+  const [atr, setAtr] = useState<Atributo | ''>('');
+  const [graus, setGraus] = useState<string[]>([]);
+  const [afinidade, setAfinidade] = useState(ag.afinidade ?? '');
+  const [ritual, setRitual] = useState('');
+  const temNomes = new Set(ag.habilidades.map(h => h.nome.replace(/ \(.*\)$/, '')));
+  const qGrau = GRAU_BASE[ag.classe] + ag.atributos.INT;
+  const prog = dc.progressao.find(x => x.nex === nx)?.texto;
+  const nivelTrilha = dc.trilhas.find(t => t.nome === trilha)?.niveis.find(x => x.nex === nx);
+
+  const pend: string[] = [];
+  if (nx === 10 && !trilha) pend.push('trilha');
+  const poderOk = (e: EscolhaPoder) => e.nome && (e.nome !== 'Transcender' || e.paranormal) && (e.nome !== 'Treinamento em Perícia' || (e.pericias?.filter(Boolean).length ?? 0) >= 2);
+  if (NEX_PODER.includes(nx) && !poderOk(poder)) pend.push('poder');
+  if (NEX_ATRIBUTO.includes(nx) && !atr) pend.push('atributo');
+  if (NEX_GRAU.includes(nx) && graus.length < qGrau) pend.push(`grau (${graus.length}/${qGrau})`);
+  if (nx === 50 && !(versatil && (versatil.tipo === 'trilha' ? versatil.trilha : poderOk(versatil.poder)))) pend.push('versatilidade');
+  if (ag.classe === 'ocultista' && !ritual) pend.push('ritual');
+
+  const seletor = (e: EscolhaPoder, mudar: (e: EscolhaPoder) => void) => {
+    const pc = dc.poderes.find(x => x.nome === e.nome);
+    return <>
+      <select value={e.nome} onChange={ev => mudar({ nome: ev.target.value })}>
+        <option value="">— escolha um poder —</option>
+        {dc.poderes.map(x => { const ok = prereqOk(x.prereq, ag.atributos, nx, ag.graus); const rep = temNomes.has(x.nome) && !ESPECIAIS.includes(x.nome);
+          return <option key={x.nome} value={x.nome} disabled={rep}>{x.nome}{x.prereq ? ` (pré: ${x.prereq})` : ''}{!ok ? ' — falta pré-requisito' : ''}{rep ? ' — já tem' : ''}</option>; })}
+      </select>
+      {pc && <small className="legenda">{pc.texto}</small>}
+      {e.nome === 'Transcender' && <>
+        <small className="legenda">Você não ganha SAN neste aumento de NEX.</small>
+        <select value={e.paranormal ?? ''} onChange={ev => mudar({ ...e, paranormal: ev.target.value })}>
+          <option value="">— poder paranormal —</option>
+          {PODERES_PARANORMAIS.map(x => <option key={x.nome} value={x.nome}>{x.elemento} · {x.nome}{x.prereq ? ` (pré: ${x.prereq})` : ''}</option>)}
+        </select>
+        {e.paranormal && <small className="legenda">{PODERES_PARANORMAIS.find(x => x.nome === e.paranormal)?.texto}</small>}
+      </>}
+      {e.nome === 'Treinamento em Perícia' && <div className="linha">{[0, 1].map(i => <select key={i} value={e.pericias?.[i] ?? ''} onChange={ev => { const ps = [...(e.pericias ?? [])]; ps[i] = ev.target.value; mudar({ ...e, pericias: ps }); }}>
+        <option value="">— perícia —</option>
+        {PERICIAS.filter(x => { const g = ag.graus[x.nome] ?? 0; return g === 0 || (g === 1 && nx >= 35) || (g === 2 && nx >= 70); })
+          .map(x => <option key={x.nome}>{x.nome}{(ag.graus[x.nome] ?? 0) === 1 ? ' → veterano' : (ag.graus[x.nome] ?? 0) === 2 ? ' → expert' : ''}</option>)}
+      </select>)}</div>}
+    </>;
+  };
+
+  const confirmar = () => {
+    const a: Agente = structuredClone(ag);
+    const ganhos: string[] = [];
+    let transc = 0;
+    const addPoder = (e: EscolhaPoder, origem: string) => {
+      if (e.nome === 'Transcender' && e.paranormal) { transc++; const pp = PODERES_PARANORMAIS.find(x => x.nome === e.paranormal);
+        a.habilidades.push({ nome: e.paranormal, tipo: 'Poder', elemento: pp?.elemento === 'Geral' || !pp ? 'Medo' : pp.elemento, circulo: 1, custo: '', pagina: '114', descricao: `Poder paranormal (Transcender, ${origem}). ${pp?.texto ?? ''}${pp?.afinidade ? `\nAfinidade: ${pp.afinidade}` : ''}` });
+        ganhos.push(`${e.paranormal} (Transcender)`); }
+      else if (e.nome === 'Treinamento em Perícia') { for (const p of e.pericias ?? []) if (p) a.graus[p] = Math.min(3, (a.graus[p] ?? 0) + 1); ganhos.push(`Treinamento em Perícia (${e.pericias?.join(', ')})`); }
+      else if (e.nome) { const pc = dc.poderes.find(x => x.nome === e.nome);
+        a.habilidades.push({ nome: e.nome, tipo: 'Poder', elemento: 'Sangue', circulo: 1, custo: '', pagina: '', descricao: `Poder de classe (${origem}). ${pc?.texto ?? ''}` }); ganhos.push(e.nome); }
+    };
+    if (nx === 10 && trilha) { a.trilha = trilha; ganhos.push(`trilha ${trilha}`); }
+    if (NEX_PODER.includes(nx)) addPoder(poder, `NEX ${nx}%`);
+    if (NEX_ATRIBUTO.includes(nx) && atr) { a.atributos[atr] = Math.min(5, a.atributos[atr] + 1); ganhos.push(`+1 ${atr}`); }
+    if (NEX_GRAU.includes(nx)) { for (const p of graus) a.graus[p] = Math.min(3, (a.graus[p] ?? 1) + 1); if (graus.length) ganhos.push(`grau em ${graus.join(', ')}`); }
+    if (nx === 50 && versatil) {
+      if (versatil.tipo === 'poder') addPoder(versatil.poder, 'Versatilidade');
+      else { const t = dc.trilhas.find(x => x.nome === versatil.trilha); const n0 = t?.niveis[0];
+        if (n0) { a.habilidades.push({ nome: n0.nome, tipo: 'Habilidade', elemento: 'Sangue', circulo: 1, custo: '', pagina: '', descricao: `Versatilidade: 1º poder da trilha ${t!.nome}. ${n0.texto}` }); ganhos.push(n0.nome); } }
+      if (afinidade) { a.afinidade = afinidade; ganhos.push(`afinidade ${afinidade}`); }
+    }
+    if (ritual) { const r = RITUAIS.find(x => x.nome === ritual)!; a.habilidades.push({ nome: r.nome, tipo: 'Ritual', elemento: r.elementos[0], circulo: r.circulo, custo: `${CUSTO_CIRCULO[r.circulo]} PE`, pagina: '', descricao: '', ritual: r.nome }); ganhos.push(`ritual ${r.nome}`); }
+    if (nivelTrilha && nx !== 10) ganhos.push(nivelTrilha.nome);
+    a.transcender = (a.transcender ?? 0) + transc;
+    a.nex = nx;
+    const d0 = derivados(ag), d1 = derivados(a);
+    a.atual = { pv: ag.atual.pv + d1.pvMax - d0.pvMax, pe: ag.atual.pe + d1.peMax - d0.peMax, san: ag.atual.san + d1.sanMax - d0.sanMax };
+    aplicar(a, `+${d1.pvMax - d0.pvMax} PV, +${d1.peMax - d0.peMax} PE, +${d1.sanMax - d0.sanMax} SAN${ganhos.length ? ' · ' + ganhos.join(' · ') : ''}`);
+  };
+
+  const ritDisp = RITUAIS.filter(r => r.circulo <= circuloMaxPorNex(nx) && !temNomes.has(r.nome)).sort((x, y) => x.circulo - y.circulo || x.nome.localeCompare(y.nome));
+
+  return (
+    <div className="modal" onClick={fechar}>
+      <div className="catalogo guiado" onClick={e => e.stopPropagation()}>
+        <div className="cat-topo"><h3>Subir para NEX {nx}% <small>{prog}</small></h3><button onClick={fechar}>Cancelar</button></div>
+        <div className="cat-lista">
+          {nx === 10 && <div className="marco"><b>Escolha sua trilha</b>
+            <select value={trilha} onChange={e => setTrilha(e.target.value)}><option value="">— trilha —</option>{dc.trilhas.map(t => <option key={t.nome}>{t.nome}</option>)}</select>
+            {trilha && <small className="legenda">{dc.trilhas.find(t => t.nome === trilha)?.niveis[0]?.nome}: {dc.trilhas.find(t => t.nome === trilha)?.niveis[0]?.texto}</small>}</div>}
+          {nivelTrilha && nx !== 10 && <div className="marco"><b>Trilha {trilha}: {nivelTrilha.nome}</b> <small className="legenda">(automático)</small><small className="legenda">{nivelTrilha.texto}</small></div>}
+          {NEX_PODER.includes(nx) && <div className="marco"><b>Poder de {c.nome.toLowerCase()}</b>{seletor(poder, setPoder)}</div>}
+          {NEX_ATRIBUTO.includes(nx) && <div className="marco"><b>Aumento de atributo (+1, máx. 5)</b>
+            <div className="linha">{ATRIBUTOS.map(({ id }) => <button key={id} className={atr === id ? 'ativa' : ''} disabled={ag.atributos[id] >= 5} onClick={() => setAtr(id)}>{id} {ag.atributos[id]}→{ag.atributos[id] + 1}</button>)}</div></div>}
+          {NEX_GRAU.includes(nx) && <div className="marco"><b>Grau de treinamento: escolha {qGrau} perícias ({GRAU_BASE[ag.classe]} + INT)</b>
+            <div className="escolhas pericias-g">{PERICIAS.filter(x => (ag.graus[x.nome] ?? 0) === 1 || ((ag.graus[x.nome] ?? 0) === 2 && nx >= 70)).map(x => { const on = graus.includes(x.nome);
+              return <label key={x.nome} className={`escolha mini-e ${on ? 'sel' : ''}`}><input type="checkbox" checked={on} disabled={!on && graus.length >= qGrau}
+                onChange={() => setGraus(on ? graus.filter(y => y !== x.nome) : [...graus, x.nome])} /> {x.nome} <small>{ag.graus[x.nome] === 1 ? '→ veterano' : '→ expert'}</small></label>; })}</div></div>}
+          {nx === 50 && <div className="marco"><b>Versatilidade</b>
+            <div className="linha"><button className={versatil?.tipo === 'poder' ? 'ativa' : ''} onClick={() => setVersatil({ tipo: 'poder', poder: { nome: '' } })}>Poder de {c.nome.toLowerCase()}</button>
+              <button className={versatil?.tipo === 'trilha' ? 'ativa' : ''} onClick={() => setVersatil({ tipo: 'trilha', trilha: '' })}>1º poder de outra trilha</button></div>
+            {versatil?.tipo === 'poder' && seletor(versatil.poder, e => setVersatil({ tipo: 'poder', poder: e }))}
+            {versatil?.tipo === 'trilha' && <select value={versatil.trilha} onChange={e => setVersatil({ tipo: 'trilha', trilha: e.target.value })}>
+              <option value="">— trilha —</option>{dc.trilhas.filter(t => t.nome !== trilha).map(t => <option key={t.nome} value={t.nome}>{t.nome}: {t.niveis[0].nome}</option>)}</select>}
+            <b>Afinidade elemental</b>
+            <select value={afinidade} onChange={e => setAfinidade(e.target.value)}><option value="">— elemento —</option>{ELEMENTOS.filter(x => x !== 'Medo').map(x => <option key={x}>{x}</option>)}</select></div>}
+          {ag.classe === 'ocultista' && <div className="marco"><b>Novo ritual</b> <small className="legenda">até o {circuloMaxPorNex(nx)}º círculo{[25, 55, 85].includes(nx) ? ' (círculo novo liberado!)' : ''}</small>
+            <select value={ritual} onChange={e => setRitual(e.target.value)}><option value="">— ritual —</option>{ritDisp.map(r => <option key={r.nome} value={r.nome}>{r.circulo}º · {r.nome} ({r.elementos.join('/')})</option>)}</select>
+            {ritual && <small className="legenda">{RITUAIS.find(r => r.nome === ritual)?.descricao}</small>}</div>}
+          {!pend.length && !NEX_PODER.includes(nx) && !NEX_ATRIBUTO.includes(nx) && !NEX_GRAU.includes(nx) && nx !== 10 && ag.classe !== 'ocultista' && <p className="legenda">Este NEX não pede escolhas: só aumenta PV, PE e SAN{prog ? ` e traz: ${prog}` : ''}.</p>}
+          {pend.length > 0 && <p className="estouro">Falta escolher: {pend.join(' · ')}</p>}
+        </div>
+        <div className="linha guiado-nav">
+          <button onClick={fechar}>Cancelar</button>
+          <button className="principal" onClick={confirmar}>{pend.length ? 'Subir mesmo assim' : `Subir para NEX ${nx}%`}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
