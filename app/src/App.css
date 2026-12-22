@@ -471,3 +471,13 @@ button:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; 
   .cat-armas td:last-child button, .cat-equip td:last-child button { width: 100%; }
   .cat-filtros select, .cat-filtros input { width: 100%; }
 }
+/* painel de dados */
+.log { box-sizing: border-box; overflow-x: hidden; }
+.log form { display: flex; gap: 6px; width: 100%; }
+.log form input { flex: 1; min-width: 0; box-sizing: border-box; }
+.log form button { flex-shrink: 0; }
+.log .dados-rapidos, .log > div:has(> button) { display: flex; flex-wrap: wrap; gap: 6px; }
+.atalhos-tec { line-height: 2; }
+.log .dados-rapidos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.log .dados-rapidos button { width: 100%; min-height: 34px; }
+.log .limpar { margin-bottom: 8px; }

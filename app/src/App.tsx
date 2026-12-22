@@ -249,7 +249,7 @@ export default function App() {
           <input value={expr} onChange={e => setExpr(e.target.value)} placeholder="2d6+3" />
           <button>Rolar</button>
         </form>
-        <div className="atalhos">
+        <div className="dados-rapidos">
           {['1d4', '1d6', '1d8', '1d10', '1d12', '1d20'].map(x => <button key={x} onClick={() => rolarLivre(x)}>{x}</button>)}
         </div>
         <button className="limpar" onClick={() => setLog([])}>Limpar</button>
