@@ -617,8 +617,14 @@ function Ficha({ ag, upd, apagar, rolarTeste, rolarLivre, rolarAtaque, registrar
           <div className="dt">DT DE RITUAIS <b>{d.dtRituais}</b></div>
         </div>
         <Dica k="habilidades" />
-        {!ag.habilidades.length && <p className="vazio-sec">Nenhuma habilidade ou ritual. Poderes de classe ficam no painel da classe (primeira página); rituais, no <b>Catálogo de rituais</b> abaixo.</p>}
         <div className="habs">
+          {PODERES_ORIGEM[ag.origem] && <div className="hab hab-origem">
+            <div className="hab-corpo">
+              <div className="hab-linha"><b className="hab-nome">{PODERES_ORIGEM[ag.origem].poder}</b><span className="chip">Poder de origem · {ag.origem}</span></div>
+              <p className="hab-txt">{PODERES_ORIGEM[ag.origem].texto}</p>
+              <small className="legenda">Vem da origem: muda sozinho se você trocar a origem.</small>
+            </div>
+          </div>}
           {ag.habilidades.map((h, i) => (
             <div key={i} className={`hab ${h.tipo === 'Ritual' ? `el-${h.elemento.toLowerCase()}` : ''}`}>
               {h.tipo === 'Ritual' && <img src={elImg(h.elemento)} alt={h.elemento} />}

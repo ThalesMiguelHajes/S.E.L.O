@@ -485,3 +485,7 @@ button:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; 
 .marco { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #2e2834; min-width: 0; }
 .marco select, .guiado select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 .marco .linha { flex-wrap: wrap; }
+.hab-origem { border-left: 3px solid #b08a3e; background: #1c1912; }
+.hab-origem .hab-txt { margin: 4px 0; font-size: 13px; line-height: 1.45; white-space: pre-line; }
+.hab-origem .chip { margin-left: 8px; font-size: 11px; color: #d8b56a; }
+@media print { .hab-origem { background: none; } .hab-origem .legenda { display: none; } }
