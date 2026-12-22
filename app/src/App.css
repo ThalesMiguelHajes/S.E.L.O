@@ -481,3 +481,7 @@ button:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; 
 .log .dados-rapidos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
 .log .dados-rapidos button { width: 100%; min-height: 34px; }
 .log .limpar { margin-bottom: 8px; }
+/* cartões de NEX (criação guiada e subir NEX) */
+.marco { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #2e2834; min-width: 0; }
+.marco select, .guiado select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.marco .linha { flex-wrap: wrap; }

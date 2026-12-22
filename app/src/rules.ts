@@ -195,8 +195,10 @@ export function derivados(a: Agente) {
   const eq = equipamento(a);
   return {
 
-    sanMax: (() => { const base = c.san + (n - (a.transcender ?? 0)) * c.sanNex + (a.origem === 'Vítima' ? n + 1 : 0); return a.origem === 'Cultista Arrependido' ? Math.floor(base / 2) : base; })(),
-    pePorRodada: nivelNex(a.nex),
+    // Cultista Arrependido: começa com metade da SAN inicial da classe; os ganhos por NEX são normais (p. 17).
+    sanMax: (a.origem === 'Cultista Arrependido' ? Math.floor(c.san / 2) : c.san) + (n - (a.transcender ?? 0)) * c.sanNex + (a.origem === 'Vítima' ? n + 1 : 0),
+    // Universitário (Dedicação): limite de PE por turno +1 (p. 21).
+    pePorRodada: nivelNex(a.nex) + (a.origem === 'Universitário' ? 1 : 0),
     ...eq,
     pvMax: c.pv + VIG + n * (c.pvNex + VIG) + eq.pvExtra + (a.origem === 'Desgarrado' ? n + 1 : 0),
     peMax: c.pe + PRE + n * (c.peNex + PRE) + eq.peExtra

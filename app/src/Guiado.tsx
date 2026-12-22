@@ -35,6 +35,7 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
   const [perito, setPerito] = useState<string[]>([]);
   const [rituais, setRituais] = useState<string[]>([]);
   const [buscaRit, setBuscaRit] = useState('');
+  const [poderOrigem, setPoderOrigem] = useState('');
 
   const set = (x: Partial<Agente>) => setA(v => ({ ...v, ...x }));
   const nex = a.nex;
@@ -85,6 +86,7 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
           descricao: `Poder de classe (${origem}). ${pc?.texto ?? ''}` });
       }
     };
+    if (a.origem === 'Cultista Arrependido' && poderOrigem) poder({ nome: 'Transcender', paranormal: poderOrigem }, 'Traços do Outro Lado');
     mPoder.forEach(n => poderes[n] && poder(poderes[n], `NEX ${n}%`));
     if (nex >= 50 && versatil) {
       if (versatil.tipo === 'poder') poder(versatil.poder, 'Versatilidade');
@@ -99,7 +101,7 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
     const dd = derivados(b);
     return { ...b, atual: { pv: dd.pvMax, pe: dd.peMax, san: dd.sanMax } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, escolha, extras, trilha, poderes, aumentos, grausM, versatil, afinidade, perito, rituais]);
+  }, [a, escolha, extras, trilha, poderes, aumentos, grausM, versatil, afinidade, perito, rituais, poderOrigem]);
 
   const passos = ['Conceito', 'NEX', 'Atributos', 'Origem', 'Classe', 'Perícias', ...(nex >= 10 ? ['Evolução'] : []), ...(a.classe === 'ocultista' ? ['Rituais'] : []), 'Resumo'];
   const passo = passos[p];
@@ -112,6 +114,7 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
   mGrau.forEach(n => { const q = GRAU_BASE[a.classe] + estadoAte(n).atr.INT; if ((grausM[n]?.length ?? 0) < q) pend.push(`grau de treinamento (NEX ${n}%)`); });
   if (nex >= 50 && !versatil) pend.push('versatilidade (NEX 50%)');
   if (a.classe === 'especialista' && perito.length < 2) pend.push('Perito: 2 perícias');
+  if (a.origem === 'Cultista Arrependido' && !poderOrigem) pend.push('poder paranormal da origem');
 
   const podeSeguir = passo === 'Atributos' ? livres === 0 : passo === 'Rituais' ? rituais.length <= qtdRituais : true;
 
@@ -138,7 +141,7 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
       {e?.nome === 'Treinamento em Perícia' && <div className="linha">
         {[0, 1].map(i => <select key={i} value={e.pericias?.[i] ?? ''} onChange={ev => { const ps = [...(e.pericias ?? [])]; ps[i] = ev.target.value; mudar({ ...e, pericias: ps }); }}>
           <option value="">— perícia —</option>
-          {PERICIAS.filter(x => { const g = graus[x.nome] ?? 0; return g === 0 || (g === 1 && n >= 35) || (g === 2 && n >= 70); })
+          {PERICIAS.filter(x => { const g = graus[x.nome] ?? 0; return (g === 0 || (g === 1 && n >= 35) || (g === 2 && n >= 70)) && x.nome !== e.pericias?.[1 - i]; })
             .map(x => <option key={x.nome}>{x.nome}{(graus[x.nome] ?? 0) === 1 ? ' → veterano' : (graus[x.nome] ?? 0) === 2 ? ' → expert' : ''}</option>)}
         </select>)}
       </div>}
@@ -215,6 +218,11 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
             <div key={x.nome} className={`escolha ${a.origem === x.nome ? 'sel' : ''}`} onClick={() => set({ origem: x.nome })}>
               <b>{x.nome}</b><small>{x.pericias.join(', ') || 'duas perícias à escolha'}</small><small><i>{x.poder}</i>: {PODERES_ORIGEM[x.nome]?.texto.slice(0, 140)}…</small>
             </div>))}</div>}
+          {passo === 'Origem' && a.origem === 'Cultista Arrependido' && <div className="marco"><b>Traços do Outro Lado: escolha um poder paranormal</b>
+            <small className="legenda">Em troca, você começa com metade da Sanidade inicial da classe.</small>
+            <select value={poderOrigem} onChange={e => setPoderOrigem(e.target.value)}><option value="">— poder paranormal —</option>
+              {PODERES_PARANORMAIS.map(x => <option key={x.nome} value={x.nome}>{x.elemento} · {x.nome}{x.prereq ? ` (pré: ${x.prereq})` : ''}</option>)}</select>
+            {poderOrigem && <small className="legenda">{PODERES_PARANORMAIS.find(x => x.nome === poderOrigem)?.texto}</small>}</div>}
           {passo === 'Classe' && <div className="escolhas">{(Object.keys(CLASSES) as ClasseId[]).map(k => { const x = CLASSES[k]; return (
             <div key={k} className={`escolha ${a.classe === k ? 'sel' : ''}`} onClick={() => { set({ classe: k }); setTrilha(''); setPoderes({}); setVersatil(null); setGrausM({}); setRituais([]); setPerito([]); }}>
               <b>{x.nome}</b><small>PV {x.pv}+VIG (+{x.pvNex}+VIG por NEX) · PE {x.pe}+PRE · SAN {x.san}</small><small>Perícias: {x.pericias} + {x.extras} + INT</small>
@@ -225,6 +233,7 @@ export function CriacaoGuiada({ fechar, criar }: { fechar: () => void; criar: (a
               <select value={escolha.ataque} onChange={e => setEscolha({ ...escolha, ataque: e.target.value })}><option>Luta</option><option>Pontaria</option></select>
               <select value={escolha.resist} onChange={e => setEscolha({ ...escolha, resist: e.target.value })}><option>Fortitude</option><option>Reflexos</option></select>
             </div>}
+            {fixas.some(x => o.pericias.includes(x)) && <p className="estouro">Sua origem já treina {fixas.filter(x => o.pericias.includes(x)).join(' e ')}. Se puder, escolha a outra opção acima para não desperdiçar (o livro não dá perícia extra por repetição).</p>}
             <p className="legenda">Já treinadas (origem e classe): <b>{auto.join(', ') || '—'}</b>{!o.pericias.length && ' · sua origem dá duas à escolha do mestre: marque-as abaixo também'}</p>
             <p>Escolha mais <b>{maxExtras - extras.length}</b> de {maxExtras}:</p>
             <div className="escolhas pericias-g">{PERICIAS.filter(x => !auto.includes(x.nome)).map(x => {
@@ -319,7 +328,7 @@ export function SubirNex({ ag, fechar, aplicar }: { ag: Agente; fechar: () => vo
       </>}
       {e.nome === 'Treinamento em Perícia' && <div className="linha">{[0, 1].map(i => <select key={i} value={e.pericias?.[i] ?? ''} onChange={ev => { const ps = [...(e.pericias ?? [])]; ps[i] = ev.target.value; mudar({ ...e, pericias: ps }); }}>
         <option value="">— perícia —</option>
-        {PERICIAS.filter(x => { const g = ag.graus[x.nome] ?? 0; return g === 0 || (g === 1 && nx >= 35) || (g === 2 && nx >= 70); })
+        {PERICIAS.filter(x => { const g = ag.graus[x.nome] ?? 0; return (g === 0 || (g === 1 && nx >= 35) || (g === 2 && nx >= 70)) && x.nome !== e.pericias?.[1 - i]; })
           .map(x => <option key={x.nome}>{x.nome}{(ag.graus[x.nome] ?? 0) === 1 ? ' → veterano' : (ag.graus[x.nome] ?? 0) === 2 ? ' → expert' : ''}</option>)}
       </select>)}</div>}
     </>;

@@ -51,8 +51,12 @@ export function penDados(a: Agente, atr: string, tipo: 'atributo' | 'pericia' | 
   if (['INT', 'PRE'].includes(atr)) p += c.has('Esmorecido') ? 2 : c.has('Frustrado') ? 1 : 0;
   if (tipo === 'ataque' && (c.has('Agarrado') || c.has('Enredado') || c.has('Ofuscado'))) p += 1;
   if (pericia === 'Percepção' && (c.has('Ofuscado'))) p += 1;
-  if (pericia === 'Percepção' && (c.has('Cego') || c.has('Fascinado'))) p += 2;
-  if (pericia === 'Reflexos' && (c.has('Desprevenido') || c.has('Atordoado') || c.has('Surpreendido') || c.has('Agarrado') || c.has('Cego'))) p += 1;
+  if (pericia === 'Percepção' && c.has('Fascinado')) p += 2;
+  // Cego: –OO em testes de perícias de Agilidade ou Força (não em testes de atributo puros).
+  if (c.has('Cego') && tipo !== 'atributo' && ['AGI', 'FOR'].includes(atr)) p += 2;
+  // Caído: –OO em ataques corpo a corpo (Luta).
+  if (c.has('Caído') && tipo === 'ataque' && pericia === 'Luta') p += 2;
+  if (pericia === 'Reflexos' && (['Desprevenido', 'Atordoado', 'Surpreendido', 'Agarrado', 'Cego', 'Indefeso', 'Inconsciente', 'Paralisado'].some(x => c.has(x)))) p += 1;
   if (pericia === 'Iniciativa' && c.has('Surdo')) p += 2;
   return p;
 }
