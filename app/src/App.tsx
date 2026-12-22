@@ -1233,7 +1233,7 @@ function BoasVindas({ guiado, vazio, colar, guia, temAgentes }: { guiado: () => 
         <button className="bv" onClick={colar}><b><Icone n="colar" t={20} /> Recebi um código</b><span>Cole o código SELO1:… que o mestre ou outro jogador mandou.</span></button>
         <button className="bv" onClick={guia}><b><Icone n="ajuda" t={20} /> Como se joga?</b><span>Resumo das regras: testes, combate, rituais, sanidade.</span></button>
       </div>
-      <p className="legenda">Dica: o <b>Modo iniciante</b> (na barra à esquerda) mostra explicações em cada parte da ficha. Desligue quando não precisar mais.</p>
+      <p className="legenda">Dica: a opção <b>Mostrar explicações</b> (no menu) mostra dicas em cada parte da ficha. Desligue quando não precisar mais.</p>
     </div>
   );
 }
