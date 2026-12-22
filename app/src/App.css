@@ -489,3 +489,4 @@ button:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; 
 .hab-origem .hab-txt { margin: 4px 0; font-size: 13px; line-height: 1.45; white-space: pre-line; }
 .hab-origem .chip { margin-left: 8px; font-size: 11px; color: #d8b56a; }
 @media print { .hab-origem { background: none; } .hab-origem .legenda { display: none; } }
+.botoes-sec { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

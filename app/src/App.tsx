@@ -582,9 +582,11 @@ function Ficha({ ag, upd, apagar, rolarTeste, rolarLivre, rolarAtaque, registrar
           </tbody>
         </table>
         {!ag.ataques.length && <p className="vazio-sec">Nenhum ataque ainda. Abra o <b>Catálogo de equipamento</b> e escolha uma arma: o ataque é criado já com dano e crítico.</p>}
+        <div className="botoes-sec">
         <button className="principal" onClick={() => setCatalogo(true)}><Icone n="livro" /> Catálogo de equipamento</button>{' '}
         <button onClick={() => upd({ ataques: [...ag.ataques, { nome: 'Novo ataque', pericia: 'Luta', bonus: 0, dano: '1d6', critico: '20/x2', alcance: '', especial: '' }] })}>+ Ataque</button>
           <button onClick={() => setAcoesAbertas(!acoesAbertas)}><Icone n={acoesAbertas ? 'cima' : 'baixo'} /> Ações de combate</button>
+        </div>
 
         {acoesAbertas && <div className="acoes sem-print">
           {(['Padrão', 'Movimento', 'Completa', 'Livre', 'Reação'] as const).map(t => <div key={t}>
